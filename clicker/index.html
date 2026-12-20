@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Star Tap — Звёздный кликер</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#110e23;color:#fff6ec;font:16px system-ui,sans-serif}
+main{width:min(1080px,94%);margin:auto;padding:4vh 0}
+header,.row,button.item{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:24px}
+h1,h2,p{margin:0}
+h1{font:1000 27px monospace;letter-spacing:1px;display:flex;align-items:center;gap:10px}
+em{color:#ffc74f;font-style:normal}
+button{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid white}
+#sound{border:1px solid #514468;background:#28213f;border-radius:12px;width:44px;height:44px;display:grid;place-items:center}
+section{display:grid;grid-template-columns:1.55fr 1fr;gap:20px}
+article,aside{border-radius:24px;border:2px solid #43365d;overflow:hidden}
+article{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-height:590px;text-align:center;padding:36px 20px 24px;background:linear-gradient(#21184c,#753c99 38%,#fb827c 64%,#ffd185 75%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:-1}
+label,small{color:#cec1e4;font-weight:600;font-size:14px}
+label{letter-spacing:2px;font-size:12px;text-transform:uppercase}
+#score{font:bold clamp(42px,6vw,72px) monospace;letter-spacing:-3px;text-shadow:0 5px #452061}
+.stats{display:flex;gap:20px;font-size:15px;font-weight:600}
+#coin{position:relative;width:min(260px,55vw);aspect-ratio:1;border:0;background:none;padding:0;filter:drop-shadow(0 12px 0 #58204466) drop-shadow(0 0 32px #ffcd5088);transition:transform .1s}
+#coin:active{transform:scale(.91)}
+#coin svg{width:100%;height:100%;display:block}
+.gain{position:absolute;font:bold 29px monospace;color:#fffbd2;pointer-events:none;text-shadow:2px 3px #572245;animation:rise .72s forwards}
+@keyframes rise{to{translate:0 -90px;opacity:0}}
+.level{width:min(380px,96%);font-weight:700;font-size:15px}
+.track{height:12px;background:#0e0c20;border:2px solid #564475;border-radius:10px;margin-top:10px;overflow:hidden}
+#fill{height:100%;background:#ffc846}
+aside{padding:24px;background:#211b36}
+h2{font-size:23px;margin-bottom:22px}
+.item{width:100%;border:1px solid #4f4169;background:#302747;padding:15px 12px;border-radius:16px;text-align:left;margin-top:12px;min-height:90px;box-shadow:0 3px #151126}
+.item svg{width:42px;flex:none}
+.item div{flex:1}
+.item small{display:block;margin-top:5px;font-size:13px}
+.item span{font-size:13px;color:#baa8d4}
+.item strong{font:bold 16px monospace;color:#ffcd60;white-space:nowrap}
+.item:enabled{border-color:#ffc549;background:#473450}
+.item:enabled:hover,#sound:hover{background:#554071}
+.item:disabled{cursor:default}
+@media(max-width:860px){section{grid-template-columns:1fr}main{max-width:620px;padding:14px 0}header{margin-bottom:12px}article{min-height:420px;padding:18px 12px}#coin{width:min(45vw,200px)}aside{padding:16px}h2{margin-bottom:10px}.item{padding:10px;min-height:76px}.stats{font-size:14px}.item svg{width:34px}}
+</style>
+<main>
+<header><h1><svg width="32" viewBox="0 0 16 16"><path fill="#ffc74f" d="M7 1h2v3h2v2h4v3h-3v2h1v4h-3v-2H6v2H3v-4h1V9H1V6h4V4h2z"/></svg><span>STAR<em>TAP</em></span></h1>
+<button id="sound" aria-label="Звук" aria-pressed="false"><svg width="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="M16 9l6 6m0-6-6 6"/></svg></button></header>
+<section>
+<article>
+<canvas width="240" height="240"></canvas>
+<div><label>Баланс</label><div id="score">0</div>
+<div class="stats"><span><em id="power"></em> за клик</span><span><em id="rate"></em> в секунду</span></div></div>
+<button id="coin" aria-label="Добыть монеты">
+<svg viewBox="0 0 40 40" shape-rendering="crispEdges">
+<defs><path id="disc" d="M13 1h14v2h4v2h3v3h2v4h2v14h-2v4h-2v3h-3v2h-4v2H13v-2H9v-2H6v-3H4v-4H2V12h2V8h2V5h3V3h4z"/>
+<path id="star" d="M19 8h2v3h2v4h7v3h-2v2h-2v2h-2v3h2v5h-3v-2h-2v-1h-2v1h-2v2h-3v-5h2v-3h-2v-2h-2v-2h-2v-3h7v-4h2z"/></defs>
+<use href="#disc" y="2" fill="#b64514" stroke="#521c38" stroke-width="2"/>
+<use href="#disc" fill="#ffb318" stroke="#682238" stroke-width="1.5"/>
+<use href="#disc" transform="translate(1 1) scale(.95)" fill="#ffdf52"/>
+<use href="#disc" transform="translate(4 4) scale(.8)" fill="#de6813"/>
+<use href="#disc" transform="translate(5 6) scale(.75)" fill="#ffa316"/>
+<use href="#star" y="2" fill="#cd5318"/><use href="#star" fill="#fff389"/>
+<path fill="#fffad1" d="M13 2h12v2H13zM9 4h4v2H9zM6 6h3v3H6zM4 10h2v6H4zM29 25h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/>
+</svg></button>
+<div class="level"><div class="row"><span id="level"></span><small id="progress"></small></div><div class="track"><div id="fill"></div></div></div>
+</article>
+<aside><h2>Улучшения</h2><div id="shop"></div></aside>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const ctx=document.querySelector('canvas').getContext('2d')
+let seed=313
+function random(){seed=seed*16807%2147483647;return seed/2147483647}
+function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.floor(x),Math.floor(y),w,h)}
+for(let i=0;i<140;i++){
+ const x=random()*240,y=random()*150
+ rect(x,y,1,1,'#fff6db99')
+ if(i%10===0){rect(x-1,y,3,1,'#fff3be');rect(x,y-2,1,5,'#fff3be')}
+}
+for(let i=0;i<25;i++){
+ const x=random()*270-35,y=104+random()*68
+ rect(x,y,32,2,'#ffd19355');rect(x+8,y-2,15,2,'#ffd19355')
+}
+;['#964b86','#623976','#39265e','#1b1539'].forEach((color,i)=>{
+ for(let x=0;x<240;x+=2){
+ const y=155+i*18+Math.sin(x*.063+i*4)*9+Math.sin(x*.14+i)*4+random()*3-25*Math.abs(x-120)/120
+ rect(x,y,2,110,color)
+ if(i>=2&&random()<.38){
+ const h=Math.floor(4+random()*10+Math.abs(x-120)*.14)
+ for(let j=0;j<h;j++){
+ const w=Math.floor(j*.22*(1-j%6*.065))
+ rect(x-w,y-h+j,2*w+1,1,color)
+ }
+ }
+ }
+})
+rect(0,208,240,32,'#1b1539')
+const items=[
+ ['Сила клика',15,1,'#75e4ff','M3 1h2v2h2v2h2v2h2v2h2v2H9v2h2v2H8v-2H6v-2H5v2H3z'],
+ ['Автокликер',40,1,'#ad91ff','M7 1h2v3h4v2h2v7h-2v2H3v-2H1V6h2V4h4z M4 7v3h2V7z M10 7v3h2V7z'],
+ ['Кристалл',180,6,'#ff88ca','M6 1h4v2h2v2h2v6h-2v2h-2v2H6v-2H4v-2H2V5h2V3h2z M6 5v6h4V5z'],
+ ['Реактор',850,35,'#ffcd54','M8 0h5l-3 6h4L6 16l1-7H2z'],
+ ['Спутник',4000,200,'#77efbc','M1 4h4v3h1V3h4v4h1V4h4v9h-4V9h-1v3H6V9H5v4H1z']
+]
+const key='startap-v1'
+let state={coins:0,total:0,owned:items.map(()=>0)}
+try{const saved=JSON.parse(localStorage.getItem(key));if(saved)state=saved}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+const fmt=n=>Math.floor(n).toLocaleString('ru-RU',{notation:n>=1e6?'compact':'standard'})
+const price=i=>Math.ceil(items[i][1]*1.35**state.owned[i])
+const income=()=>items.reduce((sum,item,i)=>sum+(i?item[2]*state.owned[i]:0),0)
+let audio,on=false
+function beep(freq){
+ if(!on)return
+ const o=audio.createOscillator(),g=audio.createGain()
+ o.frequency.value=freq;o.type='triangle';g.gain.value=.12
+ g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.13)
+ o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.14)
+}
+$('sound').onclick=()=>{
+ audio??=new AudioContext();audio.resume();on=!on
+ $('sound').setAttribute('aria-pressed',on)
+ $('waves').setAttribute('d',on?'M16 8q4 4 0 8M19 5q7 7 0 14':'M16 9l6 6m0-6-6 6')
+ beep(740)
+}
+const buttons=items.map(([name,base,value,color,path],i)=>{
+ const b=document.createElement('button')
+ b.className='item'
+ b.innerHTML=`<svg viewBox="0 0 16 16"><path fill="${color}" fill-rule="evenodd" d="${path}"/></svg><div><b>${name}</b> <span></span><small>+${value} ${i?'в секунду':'за клик'}</small></div><strong></strong>`
+ b.onclick=()=>{
+ const cost=price(i)
+ if(state.coins<cost)return
+ state.coins-=cost;state.owned[i]++;beep(960);draw();save()
+ }
+ $('shop').append(b)
+ return b
+})
+function draw(){
+ $('score').textContent=fmt(state.coins)
+ $('power').textContent='+'+fmt(1+state.owned[0])
+ $('rate').textContent='+'+fmt(income())
+ const level=Math.floor(Math.log2(1+state.total/100))+1
+ const start=100*(2**(level-1)-1),goal=start+100
+ $('level').textContent='Уровень '+level
+ $('progress').textContent=fmt(state.total-start)+' / '+fmt(goal)
+ $('fill').style.width=(state.total-start)/goal*100+'%'
+ buttons.forEach((b,i)=>{
+ b.disabled=state.coins<price(i)
+ b.querySelector('span').textContent='×'+state.owned[i]
+ b.querySelector('strong').textContent='● '+fmt(price(i))
+ })
+}
+function earn(n){state.coins+=n;state.total+=n;draw()}
+$('coin').onclick=e=>{
+ const n=1+state.owned[0]
+ earn(n);beep(480+Math.random()*120)
+ const gain=document.createElement('span'),box=$('coin').parentElement.getBoundingClientRect()
+ gain.textContent='+'+n;gain.className='gain'
+ gain.style.left=(e.detail?e.clientX-box.left:box.width/2)-16+'px'
+ gain.style.top=(e.detail?e.clientY-box.top:box.height/2)-40+'px'
+ $('coin').after(gain);setTimeout(()=>gain.remove(),750)
+}
+draw()
+setInterval(()=>{if(income())earn(income());save()},1000)
+addEventListener('pagehide',save)
+document.addEventListener('visibilitychange',save)
+</script>
+</html>
